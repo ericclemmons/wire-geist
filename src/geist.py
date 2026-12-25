@@ -29,34 +29,34 @@ AIR = {"t": 45, "h1": 140, "h2": 100, "h3": 65}        # what the letter before 
 SIZE = {"h1": 1.4, "h2": 1.22, "h3": 1.09}      # headings, as large as they can be without touching the lines around them
 CODE, SMALL, BADGE = 0.9, 0.86, 0.88
 
-COLOURS = {     # light, dark
-    "dim": ("#6a7282", "#8d96a6"), "hash": ("#7c8493", "#7d8797"), "link": ("#1d5fd6", "#6cabff"),
-    "tint": ("#7a859926", "#8f9bb330"), "rule": ("#7a859966", "#8f9bb366"), "done": ("#15803d", "#3fbf72"), "tick": ("#ffffff", "#06210f"),
+COLOURS = {     # light, dark. The boxes behind letters aren't see-through, as they overlap: browsers round where a letter goes
+    "dim": ("#667085", "#8d96a6"), "hash": ("#7c8493", "#7d8797"), "link": ("#1d5fd6", "#6cabff"),
+    "tint": ("#ebedf1", "#252b35"), "rule": ("#cdd2da", "#3b4350"), "done": ("#15803d", "#3fbf72"), "tick": ("#ffffff", "#06210f"),
     "head": ("#0b6b83", "#3cc7e6"), "headtext": ("#ffffff", "#04222b"),
-    "br": ("#136c34", "#5bd68a"), "brtint": ("#16a34a26", "#22c55e2e"),
-    "rm": ("#a8264a", "#ff8ba4"), "rmtint": ("#e11d4820", "#f43f5e30"),
-    "tg": ("#855608", "#f0bd4f"), "tgtint": ("#eab3083b", "#eab30833"),
-    "nm": ("#566072", "#a7b0bf"), "nmtint": ("#7a859926", "#8f9bb330"),
+    "br": ("#136c34", "#5bd68a"), "brtint": ("#daf2e1", "#12331f"),
+    "rm": ("#a8264a", "#ff8ba4"), "rmtint": ("#fce3e8", "#401a24"),
+    "tg": ("#7d5006", "#f0bd4f"), "tgtint": ("#faedc8", "#38290c"),
+    "nm": ("#566072", "#a7b0bf"), "nmtint": ("#ebedf1", "#252b35"),
     "cf": ("#136c34", "#5bd68a"), "cx": ("#b4450b", "#ff9d5c"), "co": ("#6d3fd1", "#b79bff"), "cb": ("#d01c1c", "#ff7b7b"),
 }
 PALETTE = {name: WIRES[name] | {k: v[i] for k, v in COLOURS.items()} for i, name in enumerate(("light", "dark"))}
 
 # What the characters of a line are. Of the patterns that fit the first one counts, and of the names in <name:...> the innermost.
 #   X a letter of a drawing or of code    N a name    T text with formatting, H1 to H4 headings    D dim    H a hash
-#   sp a space    hid not shown    bk not shown, and takes back the space after it
+#   sp a space    in an indent    hid not shown, hia the same with more room after it    bk not shown, and takes back the space after it
 
 REF = r"[^ ,()'~:?*\[\\^]"
 REMOTE = rf"(?:<rm1:o><rm:rigin/{REF}{REF}*>|<rm1:u><rm:pstream/{REF}{REF}*>|<rm1:f><rm:ork/{REF}{REF}*>|<rm1:r><rm:emotes/{REF}{REF}*>)"
 TAG = rf"<tg0:t><hid:ag:><tg: {REF}{REF}*>"
 BRANCH = rf"<br1:{REF}><br:{REF}*>"
-HEAD = r"<hd:H><hid:EAD>"
+HEAD = r"<hd:H><hid:EA><hia:D>"
 ONE = rf"(?:{REMOTE}|{TAG}|{HEAD}(?:<sp: ><hid:-><ar:\>><sp: >{BRANCH})?|{BRANCH})"
-REFS = rf"<hid:\(>{ONE}(?:<hid:,><sp: >{ONE})*<hid:\)>"
+REFS = rf"<hid:\(>{ONE}(?:<hia:,><sp: >{ONE})*<hia:\)>"
 
 MORE_KINDS = "docs|doc|style|refactor|perf|test|tests|build|ci|chore|revert|release|deps|wip|security"
 KIND = rf"(?:<cf:feat|feature>|<cx:fix|bugfix|hotfix>|<co:{MORE_KINDS}>)(?:<D:\([^()]+\)>)?(?:<cb:!>)?<D::>"
 NAME = r"<nm1:[^ ']><nm:[^ ']*>"
-MERGED = (rf"(?:<D:Merge (?:remote-tracking )?(?:branch|branches|tag|commit) ><hid:'>{NAME}<hid:'>(?:<D:(?:, | and )><hid:'>{NAME}<hid:'>)*"
+MERGED = (rf"(?:<D:Merge (?:remote-tracking )?(?:branch|branches|tag|commit) ><hid:'>{NAME}<hia:'>(?:<D:(?:, | and )><hid:'>{NAME}<hia:'>)*"
           rf"|<D:Merge pull request ><nu:#[0-9]+>(?:<D: from >{NAME})?)(?:<D: into >{NAME})?(?:<D: .*>)?")
 MESSAGE = rf"(?:{KIND}(?:<T: .*>)?|{MERGED}|<T:.*>)"
 
@@ -66,9 +66,9 @@ COMMIT = [      # what follows the lanes of a git graph
     rf"<X:  *>{MESSAGE}",
     r"<T:.*>",
 ]
-INDENT = r"<sp: {0,3}>"
+INDENT = r"<in: {0,3}>"
 LINES = [       # what a line is that has no drawing in it
-    r"<X:(?:[│|]   |    )*[├└╰][─]+ ><N:.+>",                                           # what tree prints
+    r"<X:(?:[│|]   |    )*[├└╰][─]+><sp: ><N:.+>",                                           # what tree prints
     r"<X:.*[─-▟].*>",                                                                   # other drawings
     r"<X: *(?:```|~~~).*>",                                                              # a fence
     rf"{INDENT}(?:<hr:-><hid:---*>|<hr:\*><hid:\*\*\**>|<hr:_><hid:___*>)<sp: *>",       # ---
@@ -88,7 +88,7 @@ TEXTS = ["t" + "".join(f for n, f in enumerate(FLAGS) if bits >> n & 1) for bits
 STYLES = TEXTS + [f"h{n}{f}" for n in (1, 2, 3) for f in ("", "s", "l", "sl", "c")]
 STARTS = {"T": "t", "H1": "h1", "H2": "h2", "H3": "h3", "H4": "tb"}
 BADGES = ["br", "rm", "tg", "nm"]
-PLAIN = ["N", "X", "D", "H", "sp", "hid", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "nu", "tg0", "cf", "cx", "co", "cb",
+PLAIN = ["N", "X", "D", "H", "sp", "in", "hid", "hia", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "nu", "tg0", "cf", "cx", "co", "cb",
          *BADGES, "br1", "rm1", "nm1"]
 
 MARKS = [("*", 1, "i"), ("*", 2, "b"), ("*", 3, "bi"), ("_", 1, "i"), ("_", 2, "b"), ("~", 2, "s")]
@@ -204,22 +204,23 @@ class Geist(Wire):
                 parts = [] if empty else [part]
                 if under:           # some browsers cut a glyph off at its outline, so that has to be as large as the box
                     if f"_box.{round(wide)}" not in vm.hmtx.metrics:
-                        vm.glyph(f"_box.{round(wide)}", specks(0, -215, wide, 800))
+                        vm.glyph(f"_box.{round(wide)}", specks(0, -215, wide + OVER, 800))
                     parts.append(f"_box.{round(wide)}")
                 vm.glyph(glyph, lambda pen: [pen.addComponent(p, (1, 0, 0, 1, 0, 0)) for p in parts], adv=wide, paint=paint)
             out[x] = glyph
         self.has[name] = out
 
     def back(self, wide, low=-215, high=800):
-        """The box behind a letter. It ends where the next one begins: as it's see-through, neither a gap nor an overlap may show."""
+        """The box behind a letter. It goes on below the next one, so that no seam shows."""
         key = wide, low, high
         if key not in self.backs:
-            self.backs[key] = rect(0, low, wide, high)
+            self.backs[key] = rect(0, low, wide + OVER, high)
         return self.backs[key]
 
     def cap(self, name, left, colour, wide=110, r=150):
         r = min(r, wide)
-        return self.vm.glyph(name, adv=wide, paint=[(rect(0, -215, wide, 800, r, (1, 1, 0, 0) if left else (0, 0, 1, 1)), colour)])
+        wide += OVER * left
+        return self.vm.glyph(name, adv=wide - OVER * left, paint=[(rect(0, -215, wide, 800, r, (1, 1, 0, 0) if left else (0, 0, 1, 1)), colour)])
 
     def faces(self):
         vm = self.vm
@@ -276,10 +277,10 @@ class Geist(Wire):
         arrow = stroke([(20, 290), (400, 290)], 70), poly((470, 290), (290, 440), (290, 140))
         vm.glyph("sign.ar", union(*arrow), adv=490, paint=[(a, "dim") for a in arrow])
         tag = union(poly((110, 290), (270, 500), (480, 500), (480, 80), (270, 80)), disc(300, 290, 48, hole=True))
-        vm.glyph("sign.tg0", union(tag, specks(0, -215, 400, 800)), adv=400, paint=[(rect(0, -215, 400, 800, 150, (1, 1, 0, 0)), "tgtint"), (shift(tag, -10), "tg")])
+        vm.glyph("sign.tg0", union(tag, specks(0, -215, 400 + OVER, 800)), adv=400, paint=[(rect(0, -215, 400 + OVER, 800, 150, (1, 1, 0, 0)), "tgtint"), (shift(tag, -10), "tg")])
         vm.glyph("sign.bk")         # its width is minus one space, see build
-        dot = disc(150, 290, 75)
-        vm.glyph("sign.bu", dot, adv=300, paint=[(dot, "dim")])
+        dot = disc(170, 290, 95)
+        vm.glyph("sign.bu", dot, adv=340, paint=[(dot, "dim")])
         long = rect(0, MID - 25, 24000, MID + 25)
         vm.glyph("sign.hr", long, adv=0, paint=[(long, "rule")])
         bar = rect(40, LOW - MORE, 130, TOP + MORE)
@@ -295,7 +296,7 @@ class Geist(Wire):
         self.lines = {}
         for size, scale in (("t", 1), *SIZE.items()):
             for flags in ("s", "l", "sl"):
-                self.line(f"space.{size}.{flags}", size, flags, "l" in flags and size == "t", -AIR[size] - 5, S, adv=S)
+                self.line(f"space.{size}.{flags}", size, flags, "l" in flags and size == "t", -AIR[size] - OVER, S + OVER, adv=S)
             vm.glyph(f"air.{size}", adv=AIR[size])
 
     def line(self, name, size, flags, link, x0, x1, adv=0, mark=False):
@@ -338,7 +339,7 @@ class Geist(Wire):
         held = lambda states: c(f"{kind}.n{s}" for s in states for kind in ("r", "rs"))
         here = lambda i: f"rs.k{i}'" if i == blank else f"{letters} r.k{i}'"
         new = lambda i, to: f"rs.n{to}" if i == blank else f"r.n{to}"
-        lanes = c([*vm.blanks, *(g for g in vm.order if g.startswith("g."))])
+        lanes = c([*vm.letters, *(g for g in vm.order if g.startswith("g."))])
         rules = [f"sub {held(states)} {here(i)} by {new(i, to)};" for (i, to), states in sorted(ways.items(), key=lambda way: -len(way[1]))]
         for start, before in (("git", lanes), ("text", "")):
             rules += [f"sub {before} {here(i)} by {new(i, to)};" for i, to in enumerate(m.first[start]) if to is not None]
@@ -411,10 +412,11 @@ class Geist(Wire):
             f"ignore sub {lb} {y(1)} {rb} {y(0)}';",
             f(f"{y(1)} {rb}", 0, 2, f"{lp} {y(0, free)}"),
             f(f"{rb} {y(2)} {lp}", 0, 2), f(f"{y(2)} {url}", 0, 2), f(f"{url} {y(2)} {rp}", 0, 3),
-            self.move(f"{y(1)} {inner}", 0, 1), self.move(y(1), 0, 1, kind="ys")])
+            self.move(f"{y(1)} {inner}", 0, 1), self.move(y(1), 0, 1, kind="ys"),
+            self.move(f"{y(1)} {c([lb, rb])}", 0, 1, styles=[s for s in STYLES if s[-1] == "c"])])      # a bracket in code is a letter
         rules = [self.move("", 2, 4, f"{nolb} {y((3, 4), kinds=['y'])}", word="rsub")]
-        for ahead in (f"{rb} {y(4, kinds=['y'])}", f"{nolb} {y(5, kinds=['y'])}", y(5, kinds=["ys"])):
-            rules += [self.move(lb, 1, 4, ahead, word="rsub"), self.move(nolb, 1, 5, ahead, word="rsub"), self.move("", 1, 5, ahead, kind="ys", word="rsub")]
+        for ahead in (f"{rb} {y(4, kinds=['y'])}", f"{every} {y(5, kinds=['y'])}", y(5, kinds=["ys"])):
+            rules += [f(lb, 1, 4, ahead, word="rsub"), self.move(every, 1, 5, ahead, word="rsub"), self.move("", 1, 5, ahead, kind="ys", word="rsub")]
         vm.lookup("links back", rules)
         self.settle("links", [(self.solid, (3, 4))], 5, "l")
         # #123
@@ -497,8 +499,8 @@ class Geist(Wire):
             size = style[:2] if style[0] == "h" else ""
             rules += [f"sub tick.o' y.{style}.0 by cap.c{size}.l;"]
             rules += [f"sub tick.c' {c(self.y(0, [s for s in STYLES if s[:2] == size or not size and s[0] == 't'], ['y']))} by cap.c{size}.r;"]
-        for label in ("hid", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "tg0"):
-            rules.append(f"sub {c(self.solid)}' y.{label} by {'hid' if label == 'hid' else f'sign.{label}'};")
+        for label in ("hid", "hia", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "tg0"):
+            rules.append(f"sub {c(self.solid)}' y.{label} by {'hid' if label in ('hid', 'hia') else f'sign.{label}'};")
         for name, regs in use.items():
             if name:
                 has = self.has[name]
@@ -514,7 +516,7 @@ class Geist(Wire):
         for (size, w), glyphs in by_width.items():
             for flags in ("s", "l", "sl"):
                 regs = [wide(s) for s in STYLES if s[0] == size[0] and (size == "t" or s[:2] == size) and s[-1] not in "cn" and set(flags) == set(s[1:]) & set("sl")]
-                name = self.line(f"under.{size}.{flags}.{w}", size, flags, size == "t", -w - 10, 0, mark=True)
+                name = self.line(f"under.{size}.{flags}.{w}", size, flags, size == "t", -w - OVER, 0, mark=True)
                 rules.append(f"sub {c(glyphs)} {c(regs)}' by {c_all([name])} {c_all(regs)};")
         vm.lookup("lines", rules)
         gaps = []
@@ -524,7 +526,7 @@ class Geist(Wire):
         spaces = c(f"ys.{state}" for state in self.kinds_of_style if state != "X")
         text = lambda size, kind: [f"{kind}.{s}.0" for s in STYLES if s[0] == size[0] and (size == "t" or s[:2] == size)]
         for size in ("t", *SIZE):
-            regs = text(size, "y") + (["y.N", "y.D"] if size == "t" else [])
+            regs = text(size, "y") + (["y.N", "y.D", "y.H", "y.hia", "y.nu"] if size == "t" else [])
             gaps.append(f"ignore sub {c(self.has['c' if size == 't' else size + 'c'].values())} {c(regs)}' {spaces};")
             gaps.append(f"sub {c(regs)}' {spaces} by air.{size};")
         vm.lookup("gaps", gaps)
@@ -556,15 +558,15 @@ class Geist(Wire):
     def spaces(self):
         vm = self.vm
         three = lambda x: f"{x} {x} {x}"
-        rules = [f"sub {blank} by {three('space.X')};" for blank in vm.blanks] + [f"sub ys.X by {three('space.X')};", "sub ys.tg by space.tg;"]
+        rules = [f"sub {blank} by {three('space.X')};" for blank in vm.blanks] + [f"sub ys.X by {three('space.X')};", "sub ys.tg by space.tg;", f"sub ys.in by {vm.g(' ')} {vm.g(' ')};"]
         for state in self.kinds_of_style:
             style, _, scan = state.partition(".")
-            if state in ("X", "tg"):
+            if state in ("X", "tg", "in"):
                 continue
             size = style[:2] if style[0] == "h" and scan else "t"
             flags = "".join(f for f in "sl" if f in style[1:]) if scan else ""
             if scan and style[-1] == "c":
-                rules.append(f"sub ys.{state} by {three('space.c')};")
+                rules.append(f"sub ys.{state} by space.c space.c;")
             elif flags:
                 rules.append(f"sub ys.{state} by space.{size}.{flags};")
             else:

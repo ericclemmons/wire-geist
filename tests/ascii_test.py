@@ -426,7 +426,7 @@ if __name__ == "__main__":
         many, seed = int(args[0]) if args else 20000, int(args[1]) if len(args) > 1 else 1
         rng = random.Random(seed)
         lines = [random_line(rng) for _ in range(many)]
-        examples = HERE / "gallery" / "ascii.json"
+        examples = HERE / "tests" / "ascii.json"
         real = DRAWN + CODE + (sorted(texts(str(examples))) if examples.exists() else [])
         prefixes = [line[:n] for line in real for n in range(1, len(line) + 1)]
         what = f"{many} random lines, {len(real)} real ones and all their {len(prefixes)} beginnings"

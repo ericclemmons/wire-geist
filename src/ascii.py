@@ -29,6 +29,7 @@ W, LINE = 600, 1300          # the width of a letter, and from one row to the ne
 MID, INK = 310, 84           # how high the lines are and how thick, both as in Geist Mono's own box characters
 TOP, LOW = MID + LINE / 2, MID - LINE / 2   # the edges of a row
 MORE = 20                    # browsers round heights to whole pixels, so lines go on a little into the next row
+OVER = 25                    # and to whole quarters of a pixel sideways, so lines go on into the next letter, too
 DOT = 195                    # half the size of a commit
 TAIL = TOP - MID - DOT + 25  # a lane goes on into the next row until it touches the commit that may be there
 
@@ -347,13 +348,13 @@ class Wire:
         vm, middle = self.vm, W / 2
         for name in [*TWINS.values(), "V", "maybe", "maybe2"]:
             vm.glyph(f"b.{name}", adv=W)
-        self.shape("b.H", across(-5, W + 5))
-        self.shape("b.D", across(-5, W + 5, 2))
+        self.shape("b.H", across(-OVER, W + OVER))
+        self.shape("b.D", across(-OVER, W + OVER, 2))
         far = LINE + INK / 4        # to the middle of the line that may be in the next row
         for left in range(3):
             for right in range(3):
-                arms = [across(-5, middle + INK / 2, left)] if left else []
-                arms += [across(middle - INK / 2, W + 5, right)] if right else []
+                arms = [across(-OVER, middle + INK / 2, left)] if left else []
+                arms += [across(middle - INK / 2, W + OVER, right)] if right else []
                 wide = INK if 2 in (left, right) else 0
                 self.shape(f"b.bar.{left}{right}", union(post(MID - far, MID + far), *arms))
                 self.shape(f"b.plus.{left}{right}", union(post(MID - wide - INK / 2, MID + wide + INK / 2), *arms))
@@ -363,14 +364,14 @@ class Wire:
                     self.shape(f"b.star.{left}{right}", union(*arms), text=disc(middle, MID, DOT))
         self.shape("b.v.00", post(-300, MID + far), text=head(middle, -600, 0, -1))
         self.shape("b.hat.00", post(MID - far, 850), text=head(middle, 1150, 0, 1))
-        self.shape("b.plus.tick", union(across(-5, W + 5), post(MID - 120, MID + 120)))
+        self.shape("b.plus.tick", union(across(-OVER, W + OVER), post(MID - 120, MID + 120)))
         for kind, name in ((1, ""), (2, "2")):
-            self.shape(f"b.right{name}", across(-5, 300, kind), text=head(W - 30, MID, 1, 0))
-            self.shape(f"b.left{name}", across(300, W + 5, kind), text=head(30, MID, -1, 0))
-            self.shape(f"b.right{name}.off", across(-5, W + 5, kind), text=head(W - 80, MID, 1, 0))         # leaves the box
-            self.shape(f"b.left{name}.off", across(-5, W + 5, kind), text=head(80, MID, -1, 0))
-            self.shape(f"b.right{name}.on", across(-5, W, kind), text=head(W * 1.5 - INK / 2, MID, 1, 0))     # touches the box
-            self.shape(f"b.left{name}.on", across(0, W + 5, kind), text=head(-W / 2 + INK / 2, MID, -1, 0))
+            self.shape(f"b.right{name}", across(-OVER, 300, kind), text=head(W - 30, MID, 1, 0))
+            self.shape(f"b.left{name}", across(300, W + OVER, kind), text=head(30, MID, -1, 0))
+            self.shape(f"b.right{name}.off", across(-OVER, W + OVER, kind), text=head(W - 80, MID, 1, 0))         # leaves the box
+            self.shape(f"b.left{name}.off", across(-OVER, W + OVER, kind), text=head(80, MID, -1, 0))
+            self.shape(f"b.right{name}.on", across(-OVER, W, kind), text=head(W * 1.5 - INK / 2, MID, 1, 0))     # touches the box
+            self.shape(f"b.left{name}.on", across(0, W + OVER, kind), text=head(-W / 2 + INK / 2, MID, -1, 0))
         self.shape("b.slash.00", stroke([(0, LOW), (W, TOP)], INK))
         self.shape("b.back.00", stroke([(0, TOP), (W, LOW)], INK))
         self.shape("b.colon.00", union(*(disc(middle, MID + LINE / 3 * i, INK * 0.6) for i in (-1, 0, 1))))
@@ -379,10 +380,10 @@ class Wire:
         """These stay in their row, like the ones of Unicode: the first branch is right below a name."""
         middle = W / 2
         self.shape("t.I", post(LOW - MORE, TOP + MORE))
-        self.shape("t.H", across(-5, W + 5))
-        self.shape("t.T", union(post(LOW - MORE, TOP + MORE), across(middle, W + 5)))
-        self.shape("t.L", union(post(MID - INK / 2, TOP + MORE), across(middle, W + 5)))
-        self.shape("t.right", across(-5, 300), text=head(W - 30, MID, 1, 0))
+        self.shape("t.H", across(-OVER, W + OVER))
+        self.shape("t.T", union(post(LOW - MORE, TOP + MORE), across(middle, W + OVER)))
+        self.shape("t.L", union(post(MID - INK / 2, TOP + MORE), across(middle, W + OVER)))
+        self.shape("t.right", across(-OVER, 300), text=head(W - 30, MID, 1, 0))
 
     def git_glyphs(self):
         """A lane goes from the top of its row to where the next commit would begin, and a commit only draws the way down.
@@ -392,23 +393,23 @@ class Wire:
             colour = lane_colour(lane)
             after = lane_colour(lane + 1)
             self.shape(f"g.rail.{lane}", post(end, TOP), colour)
-            for name, arm in ((f"g.dot.{lane}", None), (f"g.fan.{lane}", (across(middle + DOT, W + 5), after))):
+            for name, arm in ((f"g.dot.{lane}", None), (f"g.fan.{lane}", (across(middle + DOT, W + OVER), after))):
                 rail, dot = post(end, MID), disc(middle, MID, DOT)
                 self.vm.glyph(name, union(rail, dot, *([arm[0]] if arm else [])), adv=W,
                               paint=[(rail, colour), *([arm] if arm else []), (dot, colour if lane else TEXT)])
-            corner = [(-5, MID), *bezier((middle - 200, MID), (middle, MID), (middle, MID), (middle, MID - 200), 12), (middle, end)]
+            corner = [(-OVER, MID), *bezier((middle - 200, MID), (middle, MID), (middle, MID), (middle, MID - 200), 12), (middle, end)]
             self.shape(f"g.end.{lane}", stroke(corner, INK), colour)                         # the . in *-.
-            self.shape(f"g.drop.{lane}", union(across(-5, W + 5), post(end, MID)), colour)  # a - above a lane
+            self.shape(f"g.drop.{lane}", union(across(-OVER, W + OVER), post(end, MID)), colour)  # a - above a lane
             if not lane:
                 continue
-            self.shape(f"g.over.{lane}", across(-5, W + 5), colour)
+            self.shape(f"g.over.{lane}", across(-OVER, W + OVER), colour)
             self.shape(f"g.out.{lane}", slope(-middle, W + middle), colour)
             self.shape(f"g.in.{lane}", slope(W + middle, -middle), colour)
-            under = across(-5, W + 5, y=LOW)
+            under = across(-OVER, W + OVER, y=LOW)
             self.shape(f"g.under.{lane}", under, colour)
-            foot = [(W + 5, LOW), (0, LOW), *bezier((0, LOW), (-middle, LOW), (-middle, LOW), (-middle, LOW - 300), 16), (-middle, end)]
+            foot = [(W + OVER, LOW), (0, LOW), *bezier((0, LOW), (-middle, LOW), (-middle, LOW), (-middle, LOW - 300), 16), (-middle, end)]
             self.shape(f"g.foot.{lane}", stroke(foot, INK), colour)
-            land = [(W + middle, TOP), *bezier((W + middle, TOP - TAIL), (W + middle, LOW + 150), (W - 100, LOW), (0, LOW), 40), (-5, LOW)]
+            land = [(W + middle, TOP), *bezier((W + middle, TOP - TAIL), (W + middle, LOW + 150), (W - 100, LOW), (0, LOW), 40), (-OVER, LOW)]
             self.shape(f"g.land.{lane}", stroke(land, INK), colour)
             for other in range(LANES + 1):
                 self.shape(f"g.cross.{other}.{lane}", under, colour, over=(post(end, TOP), lane_colour(other)))
@@ -501,7 +502,7 @@ class Wire:
     def clear(self):
         vm = self.vm
         vm.lookup("clear", f"sub {c(f'q.{state}' for state in self.states)} by NULL;")
-        vm.lookup("blanks", f"sub {c(f'sp.{state}' for state in self.states)} by {g(' ')};")
+        vm.lookup("blanks", f"sub {c(f'sp.{state}' for state in self.states)} by {vm.g(' ')};")
 
     # Shapes
 
