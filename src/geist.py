@@ -24,6 +24,7 @@ from fontvm import *  # noqa
 from labels import Labels
 from names import SANS, stem
 
+CAP = 110               # how far a badge goes on beside its name
 S = 200                 # a space, see above
 AIR = {"t": 45, "h1": 140, "h2": 100, "h3": 65}        # what the letter before a space adds to it
 SIZE = {"h1": 1.4, "h2": 1.22, "h3": 1.09}      # headings, as large as they can be without touching the lines around them
@@ -217,7 +218,7 @@ class Geist(Wire):
             self.backs[key] = rect(0, low, wide + OVER, high)
         return self.backs[key]
 
-    def cap(self, name, left, colour, wide=110, r=150):
+    def cap(self, name, left, colour, wide=CAP, r=150):
         r = min(r, wide)
         wide += OVER * left
         return self.vm.glyph(name, adv=wide - OVER * left, paint=[(rect(0, -215, wide, 800, r, (1, 1, 0, 0) if left else (0, 0, 1, 1)), colour)])
@@ -276,8 +277,7 @@ class Geist(Wire):
         vm.glyph("sign.hd", union(*parts, specks(0, -215, pen + 110, 800)), adv=pen + 110, paint=[(rect(0, -215, pen + 110, 800, 150), "head"), *((p, "headtext") for p in parts)])
         arrow = stroke([(20, 290), (400, 290)], 70), poly((470, 290), (290, 440), (290, 140))
         vm.glyph("sign.ar", union(*arrow), adv=490, paint=[(a, "dim") for a in arrow])
-        tag = union(poly((110, 290), (270, 500), (480, 500), (480, 80), (270, 80)), disc(300, 290, 48, hole=True))
-        vm.glyph("sign.tg0", union(tag, specks(0, -215, 400 + OVER, 800)), adv=400, paint=[(rect(0, -215, 400 + OVER, 800, 150, (1, 1, 0, 0)), "tgtint"), (shift(tag, -10), "tg")])
+        vm.glyph("sign.tg0")        # takes back some of the space after "tag:", which draws the start of the badge
         vm.glyph("sign.bk")         # its width is minus one space, see build
         dot = disc(170, 290, 95)
         vm.glyph("sign.bu", dot, adv=340, paint=[(dot, "dim")])
@@ -291,8 +291,8 @@ class Geist(Wire):
         full, tick = rect(x0, y0, x1, y1, 150), stroke([(185, 325), (320, 185), (565, 465)], 90)
         vm.glyph("sign.ck1", full, adv=560 + S, paint=[(full, "done"), (tick, "tick")])
         vm.glyph("space.X", adv=S)
-        for name, colour in (("c", "tint"), ("tg", "tgtint")):
-            vm.glyph(f"space.{name}", adv=S, paint=[(self.back(S), colour)])
+        vm.glyph("space.c", adv=S, paint=[(self.back(S), "tint")])
+        vm.glyph("space.tg", adv=S, paint=[(rect(S - CAP, -215, S + OVER, 800, 150, (1, 1, 0, 0)), "tgtint")])
         self.lines = {}
         for size, scale in (("t", 1), *SIZE.items()):
             for flags in ("s", "l", "sl"):
@@ -546,6 +546,7 @@ class Geist(Wire):
         self.look()
         self.spaces()
         vm.widths["sign.bk"] = -S
+        vm.widths["sign.tg0"] = CAP - S
         vm.save(stem)
 
     def fix(self):
