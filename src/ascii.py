@@ -310,15 +310,16 @@ def lane_colour(lane):
 
 
 class Wire:
-    def __init__(self, family="Wire Mono"):
-        vm = self.vm = VM(family, base="mono", palettes=PALETTES, chars=ASCII + EXTRA + BOXES + BLOCKS, about="ASCII drawings as clean lines.")
+    def __init__(self, family="Wire Mono", vm=None):
+        """vm: a font to put the drawings in, if it isn't an ordinary Geist Mono. It has to know the same characters."""
+        vm = self.vm = vm or VM(family, base="mono", palettes=PALETTES, chars=ASCII + EXTRA + BOXES + BLOCKS, about="ASCII drawings as clean lines.")
         for like, char in ((0x25BA, "▶"), (0x25C4, "◀")):       # Geist Mono has only one kind of arrow head
             for table in vm.font["cmap"].tables:
                 table.cmap[like] = vm.g(char)
             vm.cmap[chr(like)] = vm.g(char)
         for char in BOXES:
             vm.glyf[vm.g(char)]     # unpacks it
-            vm.paint(vm.g(char), [(part, "line") for part in apart(longer(vm.outline(char)))])
+            vm.paint(vm.g(char), [(part, "line") for part in apart(longer(vm.outline(char, family="mono")))])
         self.machines = [Machine(group, vm.cmap) for group in DRAWINGS]
         self.kinds = sorts([group for m in self.machines for edges in m.edges for group, _ in edges], vm.cmap)
         for m in self.machines:
@@ -496,6 +497,9 @@ class Wire:
                 shapes = {"\\": "out", "/": "in", "_": "under", "-": "over"}
             rules += [f"sub {g(ch)} q.c{i} by g.{name}.{lane};" for ch, name in shapes.items()]
         vm.lookup("twins", rules)
+
+    def clear(self):
+        vm = self.vm
         vm.lookup("clear", f"sub {c(f'q.{state}' for state in self.states)} by NULL;")
         vm.lookup("blanks", f"sub {c(f'sp.{state}' for state in self.states)} by {g(' ')};")
 
@@ -607,13 +611,17 @@ class Wire:
         self.read()
         self.starts()
         self.twins()
+        self.clear()
+        self.shapes()
+        self.vm.save(stem)
+
+    def shapes(self):
         self.git()
         self.trees()
         self.dashes()
         self.meetings()
         self.alone()
         self.finish()
-        self.vm.save(stem)
 
 
 def c_all(glyphs):

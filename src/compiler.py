@@ -329,6 +329,19 @@ class Compiler:
             sets.MarkSetCount = len(sets.Coverage)
         return table
 
+    def widths(self, widths):
+        """Glyphs with a width of their own, which may be less than nothing."""
+        lookup = ot.Lookup()
+        lookup.LookupFlag, lookup.LookupType, lookup.SubTable = 0, 1, []
+        for name, width in widths.items():
+            table = ot.SinglePos()
+            table.Format, table.Coverage, table.ValueFormat = 1, buildCoverage([name], self.ids), 4
+            table.Value = ot.ValueRecord()
+            table.Value.XAdvance = width
+            lookup.SubTable.append(table)
+        lookup.SubTableCount = len(lookup.SubTable)
+        return lookup
+
     def chain(self, anchors, chains=None):
         """The movement: every glyph starts where the one before it ends. A table has room for about 10,000 of them.
         chains: sets of glyphs that are never next to a glyph of another set, each of which gets a table of its own."""

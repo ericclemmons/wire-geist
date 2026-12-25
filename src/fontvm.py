@@ -98,6 +98,7 @@ class VM:
         self.lookups, self.program = [], []
         self.chains = None  # see Compiler.chain
         self.fonts = {}
+        self.widths = {}    # glyphs that are narrower than nothing: {name: width}
 
     # Letters
 
@@ -261,6 +262,8 @@ class VM:
         font["GSUB"] = maker.gsub(self.program)
         if self.anchors:
             font["GPOS"] = layout("GPOS", [maker.chain(self.anchors, self.chains)], {"curs": [0]})
+        elif self.widths:
+            font["GPOS"] = layout("GPOS", [maker.widths(self.widths)], {"curs": [0]})
         font["GDEF"] = maker.gdef()
         self.names = maker.names
         self.subtables = sum(len(look.SubTable) for look in font["GSUB"].table.LookupList.Lookup)
