@@ -4,7 +4,7 @@
     python tests/geist_test.py --repo path...       the lines of git log --graph --oneline --all --decorate of these repositories
     python tests/geist_test.py --file path...       the lines of these files
 
-The drawings themselves are worked out by ascii_test.py. What's here is written without a look at the patterns in geist.py, so
+All of them have to agree. The drawings themselves are worked out by ascii_test.py. What's here is written without a look at the patterns in geist.py, so
 that a mistake would have to be made twice. For every character it says which glyphs come from it, in order, and where the
 text begins after the lanes.
 """
