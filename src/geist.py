@@ -1,15 +1,16 @@
 """Wire Geist: Wire Mono's lines in a proportional font that also knows a little Markdown.
 
-The lanes of git log --graph, boxes, RFC tables and file trees are drawn by ascii.py, with letters of one width where they
-have to line up. Everything else is set in Geist. A font sees one line at a time, so every line is judged by itself:
+The lanes of git log --graph, boxes, RFC tables and file trees are drawn by ascii.py. Everything else is set in Geist, and so
+are the words in a box: what comes after one is moved to where it would be if all of the letters had one width. A font sees one line at a time, so every line is judged by itself:
 
  1. drawings   ascii.py says whether the line is a drawing, and draws its lines.
  2. labels     LINES and COMMIT below say what every character of the other lines is, and of what follows the lanes of a
                git graph: a hash, a branch, the # of a heading, or text. labels.py turns them into two passes.
- 3. inline     In text come `code`, [links](url), #123 and then **bold**, *italic* and ~~strike~~. Each kind takes a pass to
+ 3. boxes      Adds up how much narrower the letters of a label are, and makes up for it behind the last one.
+ 4. inline     In text come `code`, [links](url), #123 and then **bold**, *italic* and ~~strike~~. Each kind takes a pass to
                the right that looks for a pair and one to the left that marks what's in it. Without a pair nothing happens.
- 4. faces      Now every letter knows its style and becomes a glyph of that face. Marks that aren't needed get no width.
- 5. spaces     Safari makes everything that comes from a space as wide as the font's space. So that is a third of a letter
+ 5. faces      Now every letter knows its style and becomes a glyph of that face. Marks that aren't needed get no width.
+ 6. spaces     Safari makes everything that comes from a space as wide as the font's space. So that is a third of a letter
                of code, and a space between columns becomes three of them. In a sentence the letter before brings the rest.
 """
 
@@ -29,6 +30,9 @@ S = 200                 # a space, see above
 AIR = {"t": 45, "h1": 140, "h2": 100, "h3": 65}        # what the letter before a space adds to it
 SIZE = {"h1": 1.4, "h2": 1.22, "h3": 1.09}      # headings, as large as they can be without touching the lines around them
 CODE, SMALL, BADGE = 0.9, 0.86, 0.88
+STEP, FULL = 20, W // 20                # the width of a letter in a box is a number of steps, and a cell of the grid is so many
+BETWEEN = 40                            # what the letter before a space in a label adds to it
+BELOW, CELLS = 4, 32                    # a label may get so many cells wider than on the grid in between, and so many narrower
 
 COLOURS = {     # light, dark. The boxes behind letters aren't see-through, as they overlap: browsers round where a letter goes
     "dim": ("#667085", "#8d96a6"), "hash": ("#7c8493", "#7d8797"), "link": ("#1d5fd6", "#6cabff"),
@@ -44,6 +48,7 @@ PALETTE = {name: WIRES[name] | {k: v[i] for k, v in COLOURS.items()} for i, name
 
 # What the characters of a line are. Of the patterns that fit the first one counts, and of the names in <name:...> the innermost.
 #   X a letter of a drawing or of code    N a name    T text with formatting, H1 to H4 headings    D dim    H a hash
+#   U the same as X, in a box made of Unicode's lines
 #   sp a space    in an indent    hid not shown, hia the same with more room after it    bk not shown, and takes back the space after it
 
 REF = r"[^ ,()'~:?*\[\\^]"
@@ -70,7 +75,7 @@ COMMIT = [      # what follows the lanes of a git graph
 INDENT = r"<in: {0,3}>"
 LINES = [       # what a line is that has no drawing in it
     r"<X:(?:[│|]   |    )*[├└╰][─]+><sp: ><N:.+>",                                           # what tree prints
-    r"<X:.*[─-▟].*>",                                                                   # other drawings
+    r"<X:.*[▀-▟].*>", r"<U:.*[─-╿].*>",                                                 # other drawings
     r"<X: *(?:```|~~~).*>",                                                              # a fence
     rf"{INDENT}(?:<hr:-><hid:---*>|<hr:\*><hid:\*\*\**>|<hr:_><hid:___*>)<sp: *>",       # ---
     r"<X: *\|.*\| *>", rf"<X:{RULE}(?:\|{RULE})+\|? *>",                               # rows of a table
@@ -89,7 +94,7 @@ TEXTS = ["t" + "".join(f for n, f in enumerate(FLAGS) if bits >> n & 1) for bits
 STYLES = TEXTS + [f"h{n}{f}" for n in (1, 2, 3) for f in ("", "s", "l", "sl", "c")]
 STARTS = {"T": "t", "H1": "h1", "H2": "h2", "H3": "h3", "H4": "tb"}
 BADGES = ["br", "rm", "tg", "nm"]
-PLAIN = ["N", "X", "D", "H", "sp", "in", "hid", "hia", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "nu", "tg0", "cf", "cx", "co", "cb",
+PLAIN = ["N", "X", "U", "D", "H", "sp", "in", "hid", "hia", "bk", "bu", "hr", "qb", "ck0", "ck1", "hd", "ar", "nu", "tg0", "cf", "cx", "co", "cb",
          *BADGES, "br1", "rm1", "nm1"]
 
 MARKS = [("*", 1, "i"), ("*", 2, "b"), ("*", 3, "bi"), ("_", 1, "i"), ("_", 2, "b"), ("~", 2, "s")]
@@ -171,6 +176,25 @@ class Geist(Wire):
             vm.glyph(name)
         self.signs = [g for g in vm.order if g.startswith("k.")] + ["hid", "tick.o", "tick.c", "tick.1"]
         self.all = [*self.solid, *self.signs]
+        for d in range(-FULL, FULL + 1):
+            for a in (0, 1):
+                vm.glyph(f"in.{d}.{a}", mark=True)
+        for s in range(FULL):
+            vm.glyph(f"m.{s}", mark=True)
+            vm.glyph(f"pad.{s}", adv=s * STEP)
+            for k in (-1, 0, 1):
+                for a in (0, 1):
+                    vm.glyph(f"m.{s}.{k}.{a}", mark=True)
+                    if not s:
+                        vm.glyph(f"k.{k}.{a}", mark=True)
+        for n in range(CELLS):
+            for name in (f"n.{n}.0", f"n.{n}.1", f"e.{n}"):
+                vm.glyph(name, mark=True)
+            vm.glyph(f"cells.{n}", adv=max(0, n - BELOW) * W)
+        for name in ("n.over", "go", "mono"):
+            vm.glyph(name, mark=True)
+        vm.glyph("space.1", adv=S)
+        vm.glyph("air.box", adv=BETWEEN)
         self.faces()
 
     def mark(self, ch):
@@ -235,6 +259,16 @@ class Geist(Wire):
             has = ord(ch) in vm._source("GeistMono", "Regular").getBestCmap()
             draw = vm.outline(ch, family="mono") if has else shift(vm.outline(ch, family="sans"), (W - vm.outline_width(ch, family="sans") * 0.75) / 2, 0, 0.75)
             self.fixed[x] = vm.glyph(f"m_{x}", draw, adv=W)
+        # the same letters in Geist, with a width in steps, and how many of them they are narrower than on the grid
+        self.label, self.slack = {}, {}
+        for x in self.fixed:
+            ch = self.char[x]
+            self.label[x], self.slack[x] = self.fixed[x], 0
+            if ord(ch) in vm._source("Geist", "Regular").getBestCmap():
+                wide = vm.outline_width(ch, family="sans")
+                steps = round(wide / STEP)
+                self.slack[x] = FULL - steps
+                self.label[x] = vm.glyph(f"w_{x}", vm.outline(ch, family="sans", dx=(steps * STEP - wide) / 2), adv=steps * STEP)
         self.face("b", "Bold")
         self.face("i", "Italic")
         lean = 0.176        # there's no bold italic among the sources, so slant the bold one as much as the italic
@@ -314,6 +348,10 @@ class Geist(Wire):
     def clear(self):
         """A letter of a drawing loses its register, so a letter without one belongs to a drawing. The others get what they are."""
         vm = self.vm
+        inside = ["box", "line", "lone"]            # the rest of what's left are the starts of lines, on the grid
+        others = c(f"q.{s}" for s in self.states if s not in self.open and s != "tree" and s not in inside)
+        code = self.code = {x: y for x, y in self.fixed.items() if x != vm.g("|")}         # a | is still needed, see boxes
+        vm.lookup("grid", f"sub {c_all(code)}' {others} by {c_all(code.values())};")
         vm.lookup("clear", [f"sub q.tree by y.N;", f"sub {c(f'q.{s}' for s in self.states if s not in self.open and s != 'tree')} by NULL;"])
         fixed = [s for s in self.states if s not in self.open and s != "tree"]
         vm.lookup("blanks", [f"sub {c(f'sp.{s}' for s in fixed)} by {vm.g(' ')};", "sub sp.tree by ys.sp;"])
@@ -339,7 +377,7 @@ class Geist(Wire):
         held = lambda states: c(f"{kind}.n{s}" for s in states for kind in ("r", "rs"))
         here = lambda i: f"rs.k{i}'" if i == blank else f"{letters} r.k{i}'"
         new = lambda i, to: f"rs.n{to}" if i == blank else f"r.n{to}"
-        lanes = c([*vm.letters, *(g for g in vm.order if g.startswith("g."))])
+        lanes = c([*vm.letters, *self.fixed.values(), *(g for g in vm.order if g.startswith("g."))])
         rules = [f"sub {held(states)} {here(i)} by {new(i, to)};" for (i, to), states in sorted(ways.items(), key=lambda way: -len(way[1]))]
         for start, before in (("git", lanes), ("text", "")):
             rules += [f"sub {before} {here(i)} by {new(i, to)};" for i, to in enumerate(m.first[start]) if to is not None]
@@ -539,22 +577,75 @@ class Geist(Wire):
         self.clear()
         self.name_all()
         vm = self.vm
-        vm.lookup("code lines", "sub y.X by NULL;")
+        vm.lookup("letters of code", f"sub {c_all(self.code)}' y.X by {c_all(self.code.values())};")
+        vm.lookup("code lines", ["sub [y.X y.U] by NULL;", f"sub ys.U by {vm.g(' ')};"])
         self.shapes()
+        self.boxes()
         self.inline()
-        self.fix()
         self.look()
         self.spaces()
         vm.widths["sign.bk"] = -S
         vm.widths["sign.tg0"] = CAP - S
         vm.save(stem)
 
-    def fix(self):
-        """Letters without a register are in a drawing, and those with an X are in code. Both have one width."""
-        vm = self.vm
-        text = c(f"y.{s}" for s in self.kinds_of_style if s != "X")
-        marks = [*self.fixed]
-        vm.lookup("fixed", [f"ignore sub {c(marks)}' {text};", f"sub {c_all(marks)}' by {c_all(self.fixed.values())};"])
+    def boxes(self):
+        """Labels in Geist. Letters without a register are in a drawing. Words with one space between them are one label, and
+        how much narrower that is than on the grid goes behind it. A label stays as it was if there's no word in it, like
+        numbers and rulers, or if it gets too wide for where it is."""
+        vm, blank, bar = self.vm, self.vm.g(" "), self.vm.g("|")
+        letters = [x for x in self.fixed if x != bar]
+        grid, label, solid = c_all(self.fixed[x] for x in letters), c_all(self.label[x] for x in letters), c(letters)
+        text = c(f"y.{s}" for s in self.kinds_of_style)
+        vm.lookup("bars", [f"ignore sub {bar}' {text};", f"sub {bar}' by {self.fixed[bar]};"])
+        vm.lookup("between words", f"sub {solid} {blank}' {solid} by space.1;")
+        groups = defaultdict(list)
+        for x in letters:
+            groups[f"in.{self.slack[x]}.{int(self.char[x].isalpha())}"].append(x)
+        more = f"in.{(W - S - BETWEEN) // STEP}.0"
+        # the first two letters behind a digit don't count, so that 100k and 10ms stay below 250
+        digits, words = c(x for x in letters if self.char[x] in "0123456789"), c(x for x in letters if self.char[x].isalpha())
+        some = c(f"in.{d}.{a}" for d in range(-FULL, FULL + 1) for a in (0, 1))
+        unit = [(reg[:-1] + "0", xs) for reg, xs in groups.items() if reg[-1] == "1"]
+        vm.lookup("slack", [f"ignore sub {solid}' {text};"]
+                  + [f"sub {before} {c_all(xs)}' {after} by {c_all(xs)} {reg} {end};" for before in (f"{digits} {some}", f"{digits} {some} {words} {some}")
+                     for after, end in (("space.1", more), ("", "")) for reg, xs in unit]
+                  + [f"sub {c_all(xs)}' space.1 by {c_all(xs)} {reg} {more};" for reg, xs in groups.items()]
+                  + [f"sub {c_all(xs)}' by {c_all(xs)} {reg};" for reg, xs in groups.items()])
+        # add it up: the steps, and then the full cells
+        ins = [(d, a) for d in range(-FULL, FULL) for a in (0, 1)]
+        olds = c_all(f"in.{d}.{a}" for d, a in ins)
+        news = lambda s: c_all(f"m.{(s + d) % FULL}.{(s + d) // FULL}.{a}" for d, a in ins)
+        steps = [[f"m.{s}.{k}.{a}" for k in (-1, 0, 1) for a in (0, 1)] for s in range(FULL)]
+        way = ("", f"{solid} ", f"space.1 {solid} ")
+        vm.lookup("steps", [f"sub {c(steps[s])} {gap}{olds}' by {news(s)};" for s in range(FULL) for gap in way] + [f"sub {olds}' by {news(0)};"])
+        vm.lookup("two parts", [f"sub m.{s}.{k}.{a} by m.{s} k.{k}.{a};" for s in range(FULL) for k in (-1, 0, 1) for a in (0, 1)])
+        m = c(f"m.{s}" for s in range(FULL))
+        cells = lambda n, k, a: f"n.{n + k}.{a}" if 0 <= n + k < CELLS else "n.over"
+        rules = []
+        for gap in way:
+            for n in range(CELLS):
+                for a in (0, 1):
+                    ks = [(k, b) for k in (-1, 0, 1) for b in (0, 1)]
+                    rules.append(f"sub n.{n}.{a} {gap}{m} {c_all(f'k.{k}.{b}' for k, b in ks)}' by {c_all(cells(n, k, a | b) for k, b in ks)};")
+            rules.append(f"sub n.over {gap}{m} {c(f'k.{k}.{b}' for k in (-1, 0, 1) for b in (0, 1))}' by n.over;")
+        rules += [f"sub k.{k}.{b}' by {cells(BELOW, k, b)};" for k in (-1, 0, 1) for b in (0, 1)]
+        vm.lookup("cells", rules)
+        # the last one decides
+        every = c([*(f"n.{n}.{a}" for n in range(CELLS) for a in (0, 1)), "n.over"])
+        rules = []
+        for gap in (f"{solid} ", f"space.1 {solid} ", ""):
+            rules += [f"rsub {every}' {gap}{m} mono by mono;", f"rsub {every}' {gap}{m} {c(['go', *(f'e.{n}' for n in range(CELLS))])} by go;"]
+        fits = range(BELOW, CELLS)
+        rules += [f"rsub {c_all(f'n.{n}.1' for n in fits)}' by {c_all(f'e.{n}' for n in fits)};"]
+        rules += [f"rsub n.{BELOW - n}.1' {' '.join([blank] * n)} by e.{BELOW - n};" for n in (1, 2)]       # there's room for more
+        vm.lookup("fits", [*rules, f"rsub {every}' by mono;"])
+        vm.lookup("labels in boxes", [
+            f"sub {c_all(letters)}' {m} mono by {grid};", f"sub {c_all(letters)}' {m} by {label};",
+            "sub mono space.1' by space.X space.X space.X;", f"sub go {m}' by air.box;",
+            *(f"sub m.{s}' {c(f'e.{n}' for n in range(CELLS))} by pad.{s};" for s in range(FULL))])
+        vm.lookup("room", [f"sub e.{n} by cells.{n};" for n in range(CELLS)] + [f"sub {c([*(f'm.{s}' for s in range(FULL)), 'go', 'mono'])} by NULL;"])
+        for n in range(BELOW):
+            vm.widths[f"cells.{n}"] = (n - BELOW) * W
 
     def spaces(self):
         vm = self.vm

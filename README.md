@@ -26,6 +26,7 @@ Take `WireGeist.woff2` or `WireGeist.ttf` from [`fonts/`](fonts).
 }
 .wire {
   font: 16px/1.3 "Wire Geist", monospace;
+  text-rendering: geometricPrecision;
   white-space: pre;
   overflow-x: auto;
 }
@@ -34,7 +35,7 @@ Take `WireGeist.woff2` or `WireGeist.ttf` from [`fonts/`](fonts).
 }
 ```
 
-The font needs a line height of 1.3 and lines that do not wrap. Get a graph with:
+The font needs a line height of 1.3 and lines that do not wrap. `geometricPrecision` keeps browsers from rounding the width of every letter, which would push the sides of boxes out of line. Get a graph with:
 
 ```sh
 git log --graph --oneline --all --decorate --color=never
@@ -46,7 +47,7 @@ Every line is judged by itself.
 
 - **Git graphs.** Coloured lanes of a fixed width, a small dim hash, badges for HEAD, branches, remotes and tags. Prefixes such as `feat:` and `fix(scope):`, a breaking `!` and `#123` stand out. Merge commits are quieter. `Author:` and `Date:` lines are dim.
 - **Markdown.** `#` headings, `**bold**`, `*italic*`, `_italic_`, `~~strike~~`, `` `code` ``, `[links](url)`, lists, `- [ ]` and `- [x]`, `>` quotes and `---`. The marks disappear when a pair is complete. `snake_case`, `2 * 3 * 4`, `src/*.ts` and unmatched marks stay as typed.
-- **Drawings.** Boxes and arrows made of `+ - |`, RFC tables and file trees, in ASCII or with Unicode box characters.
+- **Drawings.** Boxes and arrows made of `+ - |`, RFC tables and file trees, in ASCII or with Unicode box characters. Labels are set in Geist. The room a label saves goes behind its last letter, so everything after it stays on the grid. Numbers, rulers and labels that would get too wide keep letters of one width.
 
 ## Can I use it in my editor or terminal?
 
@@ -58,6 +59,7 @@ Every line is judged by itself.
 
 - The font cannot see a code fence from another line. Use Wire Mono for fenced code.
 - Lines indented by four spaces are code. That includes list items nested that deep.
+- Labels in boxes start where they were typed. A label that was centred with spaces ends up slightly to the left, as the font cannot tell a centred label from a list.
 - Markdown tables keep letters of one width and stay as typed.
 - A name in brackets right after a hash is taken for a branch, as git prints it. Without `--decorate`, a message that starts with `(wip)` gets a badge too.
 - `origin`, `upstream`, `fork` and `remotes` are known as remotes. Any other name before a slash is a branch.
@@ -87,7 +89,7 @@ A shaper goes over a line of text once for every lookup in the font, and each lo
 
 1. [`src/ascii.py`](src/ascii.py) turns regular expressions into state machines that say whether a line is a drawing, and draws its lines.
 2. [`src/labels.py`](src/labels.py) turns regular expressions with names in them into two passes that say what every character is: a hash, a branch, a `#` of a heading, text.
-3. [`src/geist.py`](src/geist.py) finds the pairs of Markdown marks, picks a face for each letter and hides what is not needed.
+3. [`src/geist.py`](src/geist.py) adds up how much narrower each label in a box is than on the grid, finds the pairs of Markdown marks, picks a face for each letter and hides what is not needed.
 
 [`src/fontvm.py`](src/fontvm.py) and [`src/compiler.py`](src/compiler.py) are the small machine and compiler below that.
 

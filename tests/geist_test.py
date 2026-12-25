@@ -37,6 +37,44 @@ def letter(face, ch):
     return name if name in known else typed[ch]
 
 
+def label(line):
+    """What's between the lines of a box. The words are in Geist, and take as much room as in Geist Mono."""
+    out = [fixed(ch) for ch in line]
+    for found in re.finditer(r"\S+(?: \S+)*", line.replace("\u00a0", " ")):
+        a, b = found.span()
+        words = found[0]
+        if not re.search(r"[^\W\d_]", re.sub(r"(?<=[0-9])[^\W\d_]{1,2}", "", words)):
+            continue
+        glyphs = [f"w_{typed[ch]}" if ch != " " else "" for ch in words]
+        glyphs = [g if g in known or not g else "m" + g[1:] for g in glyphs]
+        wide = [font.get_glyph_h_advance(names.index(g)) if g else 200 for g in glyphs]
+        wide = [w + 40 * (words[i + 1:i + 2] == " ") for i, w in enumerate(wide)]
+        rest, least = 600 * len(words) - sum(wide), 0
+        for n in range(len(words)):
+            now = 600 * (n + 1) - sum(wide[:n + 1]) + 40 * (words[n + 1:n + 2] == " ")      # that comes with the space
+            least = min(least, now // 600)
+            if now // 600 >= 28:
+                least = -99
+        ahead = len(line[b:]) - len(line[b:].lstrip(" \u00a0")) if b < len(line) else 0
+        if least < -4 or rest < -600 * min(2, ahead):
+            continue
+        for i, g in enumerate(glyphs):
+            out[a + i] = [g] + ["air.box"] * (words[i + 1:i + 2] == " ") if g else ["space.1"]
+        out[b - 1] += [f"pad.{rest % 600 // 20}", f"cells.{rest // 600 + 4}"]
+    return out
+
+
+def labels(line, drawn):
+    """A line of a drawing, where drawn has something for every character that isn't a letter or a space."""
+    out, a = [], 0
+    drawn = [x or (None if ch in " \u00a0" or ch != "|" and f"m_{typed[ch]}" in known else fixed(ch)) for x, ch in zip(drawn, line)]
+    for i in range(len(line) + 1):
+        if i == len(line) or drawn[i]:
+            out += label(line[a:i]) + ([drawn[i]] if i < len(line) else [])
+            a = i + 1
+    return out
+
+
 def fixed(ch):
     return ["space.X"] * 3 if ch in " \u00a0" else [letter("m", ch)]
 
@@ -243,6 +281,14 @@ def markdown(line):
     indent = len(flat) - len(here)
     into_ = [[SPACE] * 2 for _ in range(indent)]
     code = [fixed(ch) for ch in line]
+    if any("─" <= ch <= "╿" for ch in line) and not any("▀" <= ch <= "▟" for ch in line):
+        heads = [fixed(ch) if "─" <= ch <= "▟" else None for ch in line]
+        for i in range(1, len(line)):
+            if line[i] == ">" and line[i - 1] in "─┄┈╌├└╰┴┬┼":
+                heads[i] = ["drawn", "right"]
+            if line[i - 1] == "<" and line[i] in "─┄┈╌┤┘╯┴┬┼":
+                heads[i - 1] = ["drawn", "left"]
+        code = labels(line, heads)
     for i in range(1, len(line)):       # an ASCII arrow head at the end of a Unicode line
         if line[i] == ">" and line[i - 1] in "─┄┈╌├└╰┴┬┼":
             code[i] = ["drawn", "right"]
@@ -312,7 +358,7 @@ def expected(line):
         while end < len(flat) and flat[end] in (" |*/\\_-." if says == "git" else " |") and not (says == "log" and flat[end] == flat[end - 1] == " "):
             end += 1
         return [x or fixed(ch) for x, ch in zip(drawn[:end], line)] + commit(flat[end:])
-    return [x or fixed(ch) for x, ch in zip(drawn, line)]
+    return labels(line, drawn)
 
 
 # What the font does
@@ -345,6 +391,8 @@ def check(line):
     for i, (a, b) in enumerate(zip(got, want)):
         if not same(a, b):
             return f"{line!r}: {line[max(0, i - 12):i]}>{line[i:i + 12]}< is {a}, should be {b}"
+        if i and line[i] not in " \u00a0" and line[i - 1] in " \u00a0|" and wires.verdict(line) in ("box", "line") and sum(wide[:i]) != 600 * i and got[i - 1] != ["space.1"]:
+            return f"{line!r}: {line[i]!r} isn't where it should be"
         if (b[0] == "drawn" or b[0][:2] == "m_" or b[0] == "space.X") and wide[i] != 600:
             return f"{line!r}: {line[i]!r} is {wide[i]} wide"
     return None
@@ -478,6 +526,17 @@ def random_line(rng):
     return line[:200]
 
 
+def random_box(rng):
+    """Rows of boxes with all sorts of labels."""
+    def word():
+        return rng.choice(["server", "SQL", "MMU", "WWW", "OK", "100k", "10ms", "3rd", "2FA", "$5", "0", "42", "add()", "Rate", "limiter", "illicit", "é", "a", "I", "→", "x=1", "50%", "(custom)", "WWWWWWWWWWWWWWWWW", "iiiiiiii", "v1.2", "...", "?"])
+    line, bar = rng.choice(["", "", " ", "  "]), rng.choice("||│║")
+    for _ in range(rng.randint(1, 4)):
+        said = rng.choice([" ", " ", " ", "  "]).join(word() for _ in range(rng.choice([0, 1, 1, 2, 3, 8])))
+        line += bar + " " * rng.randint(0, 4) + said + " " * rng.randint(0, 4) + bar + rng.choice(["", " ", "   ", "-->", "---->", "<---", "──>", "───"])
+    return line
+
+
 def usable(line):
     return line and len(line) <= 300 and all(ch in typed for ch in line)
 
@@ -500,9 +559,9 @@ if __name__ == "__main__":
         rng = random.Random(seed)
         real = SAMPLES + PLAIN + wires.DRAWN + wires.CODE
         prefixes = [line[:n] for line in real for n in range(1, len(line) + 1)]
-        lines = [line for line in (random_line(rng) for _ in range(many)) if line] + [wires.random_line(rng) for _ in range(many // 4)] + prefixes
+        lines = [line for line in (random_line(rng) for _ in range(many)) if line] + [wires.random_line(rng) for _ in range(many // 4)] + [random_box(rng) for _ in range(many // 4)] + prefixes
         lines = [line for line in lines if line]
-        what = f"{many} random lines, {many // 4} random drawings, {len(real)} samples and all their beginnings"
+        what = f"{many} random lines, {many // 4} random drawings and as many boxes, {len(real)} samples and all their beginnings"
     wrong = [w for w in map(check, lines) if w]
     # and what isn't Markdown stays as typed
     changed = [] if args and not args[0].isdigit() else [line for line in PLAIN if any(x[0] not in (typed[ch], "nu_" + typed[ch]) for x, ch in zip(shown(line)[0], line))]
