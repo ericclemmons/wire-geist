@@ -24,6 +24,7 @@ from re import _constants as sre, _parser
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fontTools.pens.recordingPen import RecordingPen
 from fontvm import *  # noqa
+from names import MONO, stem
 
 W, LINE = 600, 1300          # the width of a letter, and from one row to the next
 MID, INK = 310, 84           # how high the lines are and how thick, both as in Geist Mono's own box characters
@@ -631,8 +632,8 @@ def c_all(glyphs):
 
 
 if __name__ == "__main__":
-    font = Wire()
-    out = Path(__file__).resolve().parent.parent / "fonts" / "WireMono"
+    font = Wire(MONO)
+    out = Path(__file__).resolve().parent.parent / "fonts" / stem(MONO)
     font.build(out)
     vm = font.vm
     print(f"{out.with_suffix('.ttf')}: {len(vm.order):,} glyphs, {len(vm.program)} passes, {vm.subtables:,} subtables, "

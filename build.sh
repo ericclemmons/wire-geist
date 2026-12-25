@@ -5,3 +5,4 @@ cd "$(dirname "$0")"
 PYTHON="${PYTHON:-python3}"
 "$PYTHON" src/ascii.py
 "$PYTHON" src/geist.py
+"$PYTHON" src/page.py

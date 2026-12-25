@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{SANS}}: a font that draws git graphs</title>
+<meta name="description" content="{{SANS}} is a font that joins the lanes of git log --graph, turns refs into badges and formats a little Markdown. The text stays plain text.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/{{SANS_FILE}}.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#try">Skip to the editor</a>
+<div class="graph">
+<header class="node first">
+  <p class="name">{{SANS}}</p>
+  <h1>Git graphs, drawn by&nbsp;the&nbsp;font.</h1>
+  <p class="lead">Paste the output of <code>git log --graph</code>. The lanes join up, refs become badges and Markdown gets formatted. There are no spans, images or scripts in the result. It is the text you pasted, in another font.</p>
+  <p class="actions">
+    <a class="button" href="fonts/{{SANS_FILE}}.woff2" download>Download woff2</a>
+    <a class="button quiet" href="fonts/{{SANS_FILE}}.ttf" download>Download ttf</a>
+    <a href="https://github.com/ericclemmons/wire-geist">Source on GitHub</a>
+  </p>
+</header>
+
+<main>
+<section class="node branch" id="try" aria-label="Try it">
+  <div class="lane" aria-hidden="true"><svg viewBox="0 0 24 48"><path d="M1.5 0C1.5 28 21.5 20 21.5 48"/></svg><i></i><svg viewBox="0 0 24 48"><path d="M21.5 0C21.5 28 1.5 20 1.5 48"/></svg></div>
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Examples"></div>
+    <fieldset class="fonts">
+      <legend class="hidden">Font of the result</legend>
+      <label><input type="radio" name="font" value="sans" checked><span>{{SANS}}</span></label>
+      <label><input type="radio" name="font" value="mono"><span>{{MONO}}</span></label>
+      <label><input type="radio" name="font" value="off"><span>Off</span></label>
+    </fieldset>
+  </div>
+  <div class="bench" id="bench" role="tabpanel" tabindex="-1">
+    <div class="pane">
+      <div class="head"><label for="typed">Plain text, yours to edit</label><button type="button" id="reset" hidden>Reset</button></div>
+      <textarea id="typed" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+    <div class="pane">
+      <div class="head"><span id="says">The same text in {{SANS}}</span></div>
+      <pre id="drawn" class="sans" tabindex="0" role="region" aria-labelledby="says"></pre>
+    </div>
+  </div>
+  <div class="own">
+    <p>Your own repository looks like this:</p>
+    <p class="command"><code id="command">git log --graph --oneline --all --decorate --color=never</code><button type="button" data-copy="command">Copy</button></p>
+    <p class="small">What you paste stays in this page. Nothing is sent anywhere.</p>
+  </div>
+  <noscript><p>Typing needs JavaScript here, but the font does not. This is plain text:</p><pre class="sans">* 7d1d360 (HEAD -> main, tag: v1.2) feat: works **without** JavaScript</pre></noscript>
+</section>
+
+<section class="node">
+  <h2>What it reads</h2>
+  <dl class="reads">
+    <div><dt>Git graphs</dt><dd>Lanes in colour. HEAD, branches, remotes and tags each get their own badge. Prefixes such as feat and fix stand out, and so does a breaking exclamation mark. Merge commits step back.</dd></div>
+    <div><dt>Markdown</dt><dd>Headings, bold, italic, strikethrough, inline code, links, lists, checkboxes, quotes and rules. The marks disappear when a pair is complete. Names in snake_case and unmatched stars stay as typed.</dd></div>
+    <div><dt>Drawings</dt><dd>Boxes, arrows, RFC tables and file trees become connected lines. These lines keep letters of one width, so columns still line up.</dd></div>
+  </dl>
+</section>
+
+<section class="node">
+  <h2>Use it</h2>
+  <p>The font needs a line height of 1.3 and text that does not wrap. Keep each line in one element.</p>
+  <div class="snippet"><button type="button" data-copy="css">Copy</button><pre id="css" tabindex="0" role="region" aria-label="CSS">@font-face {
+  font-family: "{{SANS}}";
+  src: url("/fonts/{{SANS_FILE}}.woff2") format("woff2");
+}
+@font-palette-values --wire-dark {
+  font-family: "{{SANS}}";
+  base-palette: 1;
+}
+.wire {
+  font: 16px/1.3 "{{SANS}}", monospace;
+  white-space: pre;
+  overflow-x: auto;
+}
+@media (prefers-color-scheme: dark) {
+  .wire { font-palette: --wire-dark; }
+}</pre></div>
+  <p>For fenced code blocks there is {{MONO}}. It draws the same lines, formats nothing and keeps every letter the same width. Download it as <a href="fonts/{{MONO_FILE}}.woff2" download>woff2</a> or <a href="fonts/{{MONO_FILE}}.ttf" download>ttf</a>.</p>
+</section>
+
+<section class="node">
+  <h2>Can I use it in my editor or terminal?</h2>
+  <p><b>Terminal:</b> not {{SANS}}. Terminals place letters on a grid, and this font has letters of different widths. {{MONO}} fits a grid, but git colours its output, and a program that shapes each colour separately cuts the line into pieces. We simulated that cut: the straight lanes still joined, but commits stayed stars, slopes stayed slashes and the lane colours were gone. Try it with <code>--color=never</code>. We have not tested any terminal.</p>
+  <p><b>Editor:</b> untested. It needs an editor that applies font features to whole lines and draws colour fonts (COLR). Syntax colours can cut a line in the same way.</p>
+  <p><b>Web page:</b> yes. We checked current Chrome, Firefox and WebKit, the engine of Safari. Coloured spans inside a line are fine in Chrome and Firefox. WebKit cuts the line at every span.</p>
+</section>
+
+<section class="node last">
+  <h2>Limits</h2>
+  <ul>
+    <li>The font sees one line at a time. It cannot tell that a line is inside a code fence, so use {{MONO}} there. Lines indented by four spaces are treated as code, including deeply nested list items.</li>
+    <li>Markdown tables keep letters of one width and stay as typed.</li>
+    <li>A name in brackets right after a hash is taken for a branch, as git prints it. Without <code>--decorate</code>, a message that starts with (wip) gets a badge too.</li>
+    <li>Lanes are coloured by column, not by branch. The lane goes on below the very first commit.</li>
+    <li>Emoji and scripts the font does not have, such as Greek or Chinese, cut a line in two. Each part is then judged alone.</li>
+    <li>Bold italic is slanted bold, and letter pairs are not kerned.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<footer>
+  <p>Based on <a href="https://github.com/vercel/geist-font">Geist and Geist Mono</a>. Not made or endorsed by Vercel. The fonts are under the <a href="OFL.txt">SIL Open Font License 1.1</a>, the code is under the <a href="https://github.com/ericclemmons/wire-geist/blob/main/LICENSE">MIT License</a>.</p>
+</footer>
+<p class="hidden" role="status" id="status"></p>
+<script src="examples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

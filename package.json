@@ -1,0 +1,13 @@
+{
+  "name": "wire-geist",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "check": "cf deploy ./public --dry-run",
+    "deploy": "cf deploy ./public"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0"
+  }
+}
